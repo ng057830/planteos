@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ayudante de Planteamiento: Problema de Edades</title>
+    <title>Ayudante de Planteamiento: El Hotel</title>
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -11,310 +11,269 @@
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
-        .step-card { transition: all 0.3s ease; }
-        .step-card:hover { transform: translateY(-2px); }
-        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .tree-line { position: absolute; background-color: #cbd5e1; z-index: 0; }
+        .animate-pop { animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800">
     <div id="root"></div>
 
     <script type="text/babel">
-        const { useState, useEffect } = React;
+        const { useState } = React;
 
-        // --- Iconos definidos manualmente para evitar errores de librerías externas ---
+        // Iconos SVG como componentes
+        const Users = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        );
+        const Wine = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z"/></svg>
+        );
         const ArrowRight = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+             <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         );
-        const CheckCircle2 = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
-        );
-        const BookOpen = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-        );
-        const Clock = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        );
-        const Calculator = ({ size = 24, className = "" }) => (
-            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        const Split = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22v-8.3a4 4 0 0 0-1.172-2.872L3 3"/><path d="m15 9 6-6"/></svg>
         );
 
         const App = () => {
             const [step, setStep] = useState(0);
             const [feedback, setFeedback] = useState("");
-            const [selections, setSelections] = useState({
-                eq1: null,
-                futureAge: null,
-                eq2: null
+            
+            // Estado para controlar qué partes del árbol son visibles
+            const [treeState, setTreeState] = useState({
+                total: true,
+                branch1: false, // PC vs MP
+                branch2: false, // MP -> Comen vs Cenan
+                wine: false     // Cálculo final
             });
 
-            // Datos del problema
-            const problem = {
-                text: "La edad actual de un padre es el triple que la de su hijo y dentro de 14 años será el doble.",
-                part1: "La edad actual de un padre es el triple que la de su hijo",
-                part2: "dentro de 14 años",
-                part3: "será el doble"
-            };
-
-            const reset = () => {
-                setStep(0);
-                setFeedback("");
-                setSelections({ eq1: null, futureAge: null, eq2: null });
-            };
-
             const nextStep = () => {
-                setStep(prev => prev + 1);
+                setStep(p => p + 1);
                 setFeedback("");
+                
+                // Actualizar visualización del árbol según el paso
+                if (step === 0) setTreeState(s => ({ ...s, branch1: true }));
+                if (step === 1) setTreeState(s => ({ ...s, branch2: true }));
+                if (step === 2) setTreeState(s => ({ ...s, wine: true }));
             };
 
-            // Componentes de los pasos
-            const Intro = () => (
-                <div className="text-center space-y-6 animate-fade-in">
-                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
-                        <h2 className="text-xl font-bold text-slate-800 mb-4">El Problema</h2>
-                        <p className="text-lg leading-relaxed text-slate-600">"{problem.text}"</p>
-                    </div>
-                    <p className="text-slate-500">Vamos a descomponer esto frase por frase para encontrar las ecuaciones.</p>
-                    <button 
-                        onClick={nextStep}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-full font-medium transition-colors inline-flex items-center gap-2"
-                    >
-                        Comenzar Planteamiento <ArrowRight size={20} />
+            // Pasos de interacción
+            const StepIntro = () => (
+                <div className="space-y-4">
+                    <p className="text-slate-600">
+                        En problemas con frases como "la resta de..." o "de estos últimos...", lo mejor es hacer un esquema jerárquico. 
+                        Vamos a llamar <strong>x</strong> al número TOTAL de clientes.
+                    </p>
+                    <button onClick={nextStep} className="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition flex items-center gap-2">
+                        Dividir el total <Split size={18}/>
                     </button>
                 </div>
             );
 
-            const StepVariables = () => (
-                <div className="space-y-6 animate-fade-in">
-                    <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100 flex gap-3">
-                        <BookOpen className="text-indigo-600 shrink-0" size={24} />
-                        <div>
-                            <h3 className="font-semibold text-indigo-900">Paso 1: Definir las incógnitas</h3>
-                            <p className="text-indigo-700 text-sm">En álgebra, siempre empezamos dando nombre a lo que no conocemos.</p>
-                        </div>
-                    </div>
-                    
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="p-4 border-2 border-slate-200 rounded-xl bg-white text-center">
-                            <span className="text-4xl font-bold text-slate-300 block mb-2">x</span>
-                            <p className="font-medium">Edad actual del Padre</p>
-                        </div>
-                        <div className="p-4 border-2 border-slate-200 rounded-xl bg-white text-center">
-                            <span className="text-4xl font-bold text-slate-300 block mb-2">y</span>
-                            <p className="font-medium">Edad actual del Hijo</p>
-                        </div>
-                    </div>
-
-                    <div className="text-center pt-4">
-                        <p className="mb-4 text-slate-600">¿Estás de acuerdo con estas variables?</p>
-                        <button onClick={nextStep} className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition">
-                            Sí, continuar
-                        </button>
-                    </div>
-                </div>
-            );
-
-            const StepEquation1 = () => {
-                const options = [
-                    { id: 'A', text: "x + y = 3", feedback: "Esto significaría que la suma de sus edades es 3. Incorrecto." },
-                    { id: 'B', text: "x = 3y", feedback: "¡Correcto! La edad del padre (x) es (=) 3 veces la del hijo (3y).", correct: true },
-                    { id: 'C', text: "y = 3x", feedback: "Cuidado, esto diría que el hijo es el triple de viejo que el padre." }
-                ];
-
-                const handleSelect = (opt) => {
-                    setSelections({...selections, eq1: opt.text});
-                    setFeedback({ msg: opt.feedback, type: opt.correct ? 'success' : 'error' });
-                    if(opt.correct) setTimeout(nextStep, 2000);
+            const StepLevel1 = () => {
+                const checkAnswer = (isCorrect, explanation) => {
+                    setFeedback({ type: isCorrect ? 'success' : 'error', text: explanation });
+                    if (isCorrect) setTimeout(nextStep, 2500);
                 };
 
                 return (
-                    <div className="space-y-6 animate-fade-in">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <span className="bg-slate-200 text-slate-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">2</span>
-                            Analizando el presente
-                        </h3>
-                        <div className="bg-orange-50 p-4 rounded-lg border-l-4 border-orange-400">
-                            <p className="text-lg font-medium text-orange-900">"{problem.part1}"</p>
+                    <div className="space-y-4 animate-pop">
+                        <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                            <p className="text-blue-900 font-medium">"La cuarta parte... están en pensión completa y el resto en media pensión."</p>
                         </div>
-                        <p className="text-slate-600">¿Cuál de estas ecuaciones representa esa frase?</p>
+                        <p className="text-sm text-slate-600">Si Pensión Completa es <span className="font-mono bg-slate-200 px-1 rounded">1/4 x</span>, ¿cuánto es la Media Pensión (el resto)?</p>
                         
-                        <div className="grid gap-3">
-                            {options.map(opt => (
-                                <button 
-                                    key={opt.id}
-                                    onClick={() => handleSelect(opt)}
-                                    className="p-4 text-left border rounded-lg hover:border-indigo-400 hover:bg-indigo-50 transition font-mono text-lg bg-white"
-                                >
-                                    {opt.text}
-                                </button>
-                            ))}
+                        <div className="grid grid-cols-2 gap-3">
+                            <button onClick={() => checkAnswer(false, "No. 1/4 + 1/4 son solo la mitad. Falta gente.")} className="p-3 border rounded hover:bg-slate-50 font-mono">1/4 x</button>
+                            <button onClick={() => checkAnswer(true, "¡Correcto! Si 1/4 tiene completa, quedan 3/4 para completar el total (4/4).")} className="p-3 border rounded hover:bg-green-50 border-green-200 font-mono font-bold text-green-700">3/4 x</button>
+                            <button onClick={() => checkAnswer(false, "No. 1/2 sería la mitad, pero ya ocupamos 1/4.")} className="p-3 border rounded hover:bg-slate-50 font-mono">1/2 x</button>
+                            <button onClick={() => checkAnswer(false, "No. x - 1/4 no es una fracción multiplicativa.")} className="p-3 border rounded hover:bg-slate-50 font-mono">x - 4</button>
                         </div>
-                        {feedback && (
-                            <div className={`p-3 rounded-lg ${feedback.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                {feedback.msg}
-                            </div>
-                        )}
+                        {feedback && <div className={`p-3 rounded text-sm ${feedback.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{feedback.text}</div>}
                     </div>
                 );
             };
 
-            const StepTimeTravel = () => {
-                 const handleContinue = () => {
-                    setSelections({...selections, futureAge: true});
-                    nextStep();
+            const StepLevel2 = () => {
+                const checkAnswer = (val, explanation, correct) => {
+                    setFeedback({ type: correct ? 'success' : 'error', text: explanation });
+                    if (correct) setTimeout(nextStep, 3000);
                 };
 
                 return (
-                    <div className="space-y-6 animate-fade-in">
-                        <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100 flex gap-3">
-                            <Clock className="text-indigo-600 shrink-0" size={24} />
-                            <div>
-                                <h3 className="font-semibold text-indigo-900">Paso 3: Viaje en el tiempo</h3>
-                                <p className="text-indigo-700 text-sm">El problema dice: <strong>"{problem.part2}"</strong>. Necesitamos ajustar las variables.</p>
-                            </div>
+                    <div className="space-y-4 animate-pop">
+                        <div className="bg-blue-50 p-4 rounded-lg border-l-4 border-blue-500">
+                            <p className="text-blue-900 font-medium">"De estos últimos (Media Pensión)... 1/3 comen y el resto cenan."</p>
+                        </div>
+                        <p className="text-sm text-slate-600">
+                            Estamos analizando SOLAMENTE el grupo de Media Pensión (<span className="font-mono">3/4 x</span>).
+                            <br/>Si 1/3 comen, entonces <strong>2/3 cenan</strong>.
+                            <br/>Necesitamos calcular cuánto es "2/3 de 3/4 de x".
+                        </p>
+                        
+                        <div className="bg-slate-100 p-3 rounded font-mono text-center text-lg my-2">
+                            2/3 · (3/4 x) = ?
                         </div>
 
-                        <div className="overflow-hidden rounded-xl border border-slate-200">
-                            <table className="w-full text-left bg-white">
-                                <thead className="bg-slate-100 text-slate-600">
-                                    <tr>
-                                        <th className="p-4">Persona</th>
-                                        <th className="p-4">Edad Actual</th>
-                                        <th className="p-4 bg-yellow-50">Edad en 14 años</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="divide-y divide-slate-100">
-                                    <tr>
-                                        <td className="p-4 font-medium">Padre</td>
-                                        <td className="p-4 font-mono text-slate-500">x</td>
-                                        <td className="p-4 font-mono font-bold text-indigo-600 bg-yellow-50">x + 14</td>
-                                    </tr>
-                                    <tr>
-                                        <td className="p-4 font-medium">Hijo</td>
-                                        <td className="p-4 font-mono text-slate-500">y</td>
-                                        <td className="p-4 font-mono font-bold text-indigo-600 bg-yellow-50">y + 14</td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                        
-                        <div className="text-right">
-                             <button onClick={handleContinue} className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition flex items-center gap-2 ml-auto">
-                                Entendido <ArrowRight size={18}/>
+                        <div className="grid grid-cols-1 gap-2">
+                            <button onClick={() => checkAnswer(1, "¡Exacto! (2·3)/(3·4) = 6/12, que simplificado es 1/2.", true)} className="p-3 border rounded hover:bg-indigo-50 text-left">
+                                <span className="font-bold mr-2">A)</span> 6/12 x (que simplificado es 1/2 x)
+                            </button>
+                            <button onClick={() => checkAnswer(2, "Incorrecto. Recuerda cómo se multiplican fracciones (en línea recta).", false)} className="p-3 border rounded hover:bg-indigo-50 text-left">
+                                <span className="font-bold mr-2">B)</span> 5/7 x
                             </button>
                         </div>
+                        {feedback && <div className={`p-3 rounded text-sm ${feedback.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>{feedback.text}</div>}
                     </div>
                 );
             };
 
-            const StepEquation2 = () => {
-                const options = [
-                    { id: 'A', text: "x + 14 = 2(y + 14)", feedback: "¡Exacto! La edad futura del padre (x+14) será (=) el doble (2*) de la edad futura del hijo (y+14).", correct: true },
-                    { id: 'B', text: "x = 2y + 14", feedback: "Incorrecto. Estás mezclando el presente (x) con el futuro de manera errónea." },
-                    { id: 'C', text: "x + 14 = 2y", feedback: "No. Debes multiplicar por 2 la edad DEL FUTURO del hijo, no la actual." }
-                ];
-
-                const handleSelect = (opt) => {
-                    setSelections({...selections, eq2: opt.text});
-                    setFeedback({ msg: opt.feedback, type: opt.correct ? 'success' : 'error' });
-                    if(opt.correct) setTimeout(nextStep, 2500);
-                };
-
-                return (
-                    <div className="space-y-6 animate-fade-in">
-                        <h3 className="text-lg font-semibold flex items-center gap-2">
-                            <span className="bg-slate-200 text-slate-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">4</span>
-                            La ecuación del futuro
-                        </h3>
-                        <div className="bg-orange-50 p-4 rounded-lg border-l-4 border-orange-400">
-                            <p className="text-lg font-medium text-orange-900">"...y dentro de 14 años [la edad del padre] será el doble [que la del hijo]"</p>
-                        </div>
-                        <p className="text-slate-600 text-sm">Recuerda usar las edades de la columna amarilla del paso anterior.</p>
-                        
-                        <div className="grid gap-3">
-                            {options.map(opt => (
-                                <button 
-                                    key={opt.id}
-                                    onClick={() => handleSelect(opt)}
-                                    className="p-4 text-left border rounded-lg hover:border-indigo-400 hover:bg-indigo-50 transition font-mono text-lg bg-white"
-                                >
-                                    {opt.text}
-                                </button>
-                            ))}
-                        </div>
-                        {feedback && (
-                            <div className={`p-3 rounded-lg ${feedback.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
-                                {feedback.msg}
-                            </div>
-                        )}
+            const StepFinal = () => (
+                <div className="space-y-4 animate-pop">
+                    <div className="bg-purple-50 p-4 rounded-lg border-l-4 border-purple-500">
+                        <h3 className="font-bold text-purple-900 flex items-center gap-2"><Wine size={18}/> La condición del vino</h3>
+                        <p className="text-purple-800 text-sm mt-1">
+                            "Los 2/3 de pensión completa y la mitad de los que cenan beben vino, y son 180."
+                        </p>
                     </div>
-                );
-            };
 
-            const Summary = () => (
-                <div className="space-y-6 text-center animate-fade-in">
-                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <CheckCircle2 size={32} />
-                    </div>
-                    <h2 className="text-2xl font-bold text-slate-800">¡Sistema Planteado!</h2>
-                    <p className="text-slate-600">Has traducido exitosamente el problema a lenguaje matemático.</p>
-
-                    <div className="bg-slate-900 text-slate-50 p-8 rounded-xl shadow-lg my-6 mx-auto max-w-md text-left font-mono">
-                        <p className="text-slate-400 text-sm mb-4">// Sistema de Ecuaciones</p>
-                        <div className="text-xl space-y-4">
-                            <div className="flex gap-4">
-                                <span className="text-pink-400">1.</span>
-                                <span>{selections.eq1}</span>
-                            </div>
-                            <div className="flex gap-4">
-                                <span className="text-pink-400">2.</span>
-                                <span>{selections.eq2}</span>
-                            </div>
+                    <div className="space-y-2 text-sm">
+                        <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                            <span>1. Vino (Grupo PC): 2/3 de 1/4 x</span>
+                            <span className="font-mono font-bold text-blue-600">2/12 x = 1/6 x</span>
+                        </div>
+                        <div className="flex justify-between items-center p-2 bg-slate-50 rounded">
+                            <span>2. Vino (Grupo Cenan): 1/2 de 1/2 x</span>
+                            <span className="font-mono font-bold text-indigo-600">1/4 x</span>
                         </div>
                     </div>
 
-                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200 text-left text-sm text-yellow-800">
-                        <strong>¿Qué sigue?</strong> Ahora debes resolver este sistema. 
-                        Como la ecuación 1 ya tiene despejada la <em>x</em> (x = 3y), el <strong>método de sustitución</strong> es ideal. 
-                        Sustituye "3y" donde veas una "x" en la segunda ecuación.
+                    <div className="p-4 bg-slate-800 text-white rounded-xl text-center shadow-lg mt-4">
+                        <p className="text-slate-400 text-xs uppercase tracking-wider mb-2">Ecuación Final</p>
+                        <div className="font-mono text-xl md:text-2xl">
+                            1/6 x + 1/4 x = 180
+                        </div>
+                    </div>
+                     <p className="text-xs text-center text-slate-500 mt-2">
+                        Resuelve para x. Una vez tengas x, recuerda calcular "los que cenan" (1/2 x).
+                    </p>
+                     <button onClick={() => window.location.reload()} className="w-full mt-4 text-blue-600 text-sm hover:underline">Reiniciar ejercicio</button>
+                </div>
+            );
+
+            // Componente Visual del Árbol
+            const TreeDiagram = () => (
+                <div className="relative flex flex-col items-center w-full max-w-md mx-auto my-6 p-4 text-xs md:text-sm font-medium transition-all duration-500">
+                    
+                    {/* Nivel 0: Total */}
+                    <div className={`z-10 bg-slate-800 text-white px-4 py-2 rounded-lg shadow-md transition-all ${treeState.total ? 'opacity-100' : 'opacity-0'}`}>
+                        Total Clientes (x)
                     </div>
 
-                    <button onClick={reset} className="text-indigo-600 font-medium hover:underline mt-4">
-                        Volver a empezar
-                    </button>
+                    {/* Conectores Nivel 1 */}
+                    {treeState.branch1 && (
+                        <div className="relative w-full h-8 mt-1 mb-1">
+                            <div className="absolute left-1/2 top-0 w-px h-4 bg-slate-300 -translate-x-1/2"></div>
+                            <div className="absolute left-[25%] top-4 w-[50%] h-px bg-slate-300"></div>
+                            <div className="absolute left-[25%] top-4 w-px h-4 bg-slate-300"></div>
+                            <div className="absolute right-[25%] top-4 w-px h-4 bg-slate-300"></div>
+                        </div>
+                    )}
+
+                    {/* Nivel 1: PC vs MP */}
+                    {treeState.branch1 && (
+                        <div className="flex w-full justify-between px-2 md:px-8 animate-pop">
+                            <div className="flex flex-col items-center w-1/2">
+                                <div className="bg-blue-100 text-blue-800 px-3 py-2 rounded border border-blue-200 mb-2 text-center w-24 md:w-auto">
+                                    P. Completa<br/><span className="font-bold">1/4 x</span>
+                                </div>
+                                {/* Rama Vino PC */}
+                                {treeState.wine && (
+                                    <div className="mt-4 flex flex-col items-center animate-pop">
+                                        <div className="h-4 w-px bg-slate-300"></div>
+                                        <div className="bg-purple-100 text-purple-800 px-2 py-1 rounded border border-purple-200 text-[10px] text-center">
+                                            Vino (2/3)<br/><span className="font-bold">1/6 x</span>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            
+                            <div className="flex flex-col items-center w-1/2">
+                                <div className="bg-indigo-100 text-indigo-800 px-3 py-2 rounded border border-indigo-200 mb-2 text-center w-24 md:w-auto">
+                                    M. Pensión<br/><span className="font-bold">3/4 x</span>
+                                </div>
+                                
+                                {/* Conectores Nivel 2 (Dentro de MP) */}
+                                {treeState.branch2 && (
+                                    <div className="flex flex-col items-center w-full mt-1">
+                                        <div className="h-4 w-px bg-slate-300"></div>
+                                        <div className="relative w-[80%] h-px bg-slate-300"></div>
+                                        <div className="flex justify-between w-[80%]">
+                                            <div className="h-4 w-px bg-slate-300"></div>
+                                            <div className="h-4 w-px bg-slate-300"></div>
+                                        </div>
+                                        
+                                        <div className="flex justify-between w-full mt-1 gap-1">
+                                            <div className="bg-slate-100 text-slate-500 px-2 py-1 rounded text-[10px] text-center w-1/2 opacity-70">
+                                                Comen (1/3)
+                                            </div>
+                                            <div className="flex flex-col items-center w-1/2">
+                                                <div className="bg-indigo-200 text-indigo-900 px-2 py-1 rounded border border-indigo-300 text-[10px] text-center w-full font-bold shadow-sm">
+                                                    Cenan (2/3)<br/>= 1/2 x
+                                                </div>
+                                                {/* Rama Vino Cenan */}
+                                                {treeState.wine && (
+                                                    <div className="mt-2 flex flex-col items-center animate-pop w-full">
+                                                        <div className="h-3 w-px bg-slate-300"></div>
+                                                        <div className="bg-purple-100 text-purple-800 px-1 py-1 rounded border border-purple-200 text-[10px] text-center w-full">
+                                                            Vino (1/2)<br/><span className="font-bold">1/4 x</span>
+                                                        </div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                        </div>
+                    )}
                 </div>
             );
 
             return (
-                <div className="min-h-screen bg-slate-50 p-4 md:p-8 flex items-center justify-center">
-                    <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden">
-                        <div className="bg-indigo-600 p-6 text-white flex justify-between items-center">
-                            <h1 className="text-xl font-bold flex items-center gap-2">
-                                <Calculator size={24} /> 
-                                Ayudante de Álgebra
-                            </h1>
-                            <div className="text-indigo-200 text-sm">Ejercicio 14</div>
-                        </div>
-
-                        <div className="p-6 md:p-8">
-                            {step === 0 && <Intro />}
-                            {step === 1 && <StepVariables />}
-                            {step === 2 && <StepEquation1 />}
-                            {step === 3 && <StepTimeTravel />}
-                            {step === 4 && <StepEquation2 />}
-                            {step === 5 && <Summary />}
-                        </div>
-
-                        {/* Progress Bar */}
-                        {step > 0 && step < 5 && (
-                            <div className="h-1.5 bg-slate-100 w-full">
-                                <div 
-                                    className="h-full bg-indigo-500 transition-all duration-500"
-                                    style={{ width: `${(step / 4) * 100}%` }}
-                                ></div>
+                <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+                    <div className="bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden flex flex-col md:flex-row">
+                        
+                        {/* Panel Izquierdo: Interacción */}
+                        <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col">
+                            <div className="flex items-center gap-2 mb-6 text-slate-400 text-sm uppercase tracking-wider font-semibold">
+                                <Users size={16}/> Ejercicio 19
                             </div>
-                        )}
+                            
+                            <h1 className="text-2xl font-bold text-slate-800 mb-6">Desglose de Clientes</h1>
+                            
+                            <div className="flex-grow">
+                                {step === 0 && <StepIntro />}
+                                {step === 1 && <StepLevel1 />}
+                                {step === 2 && <StepLevel2 />}
+                                {step === 3 && <StepFinal />}
+                            </div>
+                            
+                            {/* Barra de progreso */}
+                            <div className="mt-8 flex gap-1 h-1">
+                                {[0,1,2,3].map(i => (
+                                    <div key={i} className={`flex-1 rounded-full transition-colors ${i <= step ? 'bg-blue-600' : 'bg-slate-200'}`}></div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Panel Derecho: Visualización del Árbol */}
+                        <div className="w-full md:w-1/2 bg-slate-50 border-t md:border-t-0 md:border-l border-slate-200 p-6 flex items-center justify-center relative overflow-hidden">
+                            <div className="absolute top-4 left-4 text-xs text-slate-400 font-mono">MAPA DEL PROBLEMA</div>
+                            <TreeDiagram />
+                        </div>
+
                     </div>
                 </div>
             );
