@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ayudante de Planteamiento: Problema de Edades</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .step-card { transition: all 0.3s ease; }
+        .step-card:hover { transform: translateY(-2px); }
+        .animate-fade-in { animation: fadeIn 0.5s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Iconos definidos manualmente para evitar errores de librerías externas ---
+        const ArrowRight = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        );
+        const CheckCircle2 = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const BookOpen = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        );
+        const Clock = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        );
+        const Calculator = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect width="16" height="20" x="4" y="2" rx="2"/><line x1="8" x2="16" y1="6" y2="6"/><line x1="16" x2="16" y1="14" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        );
+
+        const App = () => {
+            const [step, setStep] = useState(0);
+            const [feedback, setFeedback] = useState("");
+            const [selections, setSelections] = useState({
+                eq1: null,
+                futureAge: null,
+                eq2: null
+            });
+
+            // Datos del problema
+            const problem = {
+                text: "La edad actual de un padre es el triple que la de su hijo y dentro de 14 años será el doble.",
+                part1: "La edad actual de un padre es el triple que la de su hijo",
+                part2: "dentro de 14 años",
+                part3: "será el doble"
+            };
+
+            const reset = () => {
+                setStep(0);
+                setFeedback("");
+                setSelections({ eq1: null, futureAge: null, eq2: null });
+            };
+
+            const nextStep = () => {
+                setStep(prev => prev + 1);
+                setFeedback("");
+            };
+
+            // Componentes de los pasos
+            const Intro = () => (
+                <div className="text-center space-y-6 animate-fade-in">
+                    <div className="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+                        <h2 className="text-xl font-bold text-slate-800 mb-4">El Problema</h2>
+                        <p className="text-lg leading-relaxed text-slate-600">"{problem.text}"</p>
+                    </div>
+                    <p className="text-slate-500">Vamos a descomponer esto frase por frase para encontrar las ecuaciones.</p>
+                    <button 
+                        onClick={nextStep}
+                        className="bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-3 rounded-full font-medium transition-colors inline-flex items-center gap-2"
+                    >
+                        Comenzar Planteamiento <ArrowRight size={20} />
+                    </button>
+                </div>
+            );
+
+            const StepVariables = () => (
+                <div className="space-y-6 animate-fade-in">
+                    <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100 flex gap-3">
+                        <BookOpen className="text-indigo-600 shrink-0" size={24} />
+                        <div>
+                            <h3 className="font-semibold text-indigo-900">Paso 1: Definir las incógnitas</h3>
+                            <p className="text-indigo-700 text-sm">En álgebra, siempre empezamos dando nombre a lo que no conocemos.</p>
+                        </div>
+                    </div>
+                    
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="p-4 border-2 border-slate-200 rounded-xl bg-white text-center">
+                            <span className="text-4xl font-bold text-slate-300 block mb-2">x</span>
+                            <p className="font-medium">Edad actual del Padre</p>
+                        </div>
+                        <div className="p-4 border-2 border-slate-200 rounded-xl bg-white text-center">
+                            <span className="text-4xl font-bold text-slate-300 block mb-2">y</span>
+                            <p className="font-medium">Edad actual del Hijo</p>
+                        </div>
+                    </div>
+
+                    <div className="text-center pt-4">
+                        <p className="mb-4 text-slate-600">¿Estás de acuerdo con estas variables?</p>
+                        <button onClick={nextStep} className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition">
+                            Sí, continuar
+                        </button>
+                    </div>
+                </div>
+            );
+
+            const StepEquation1 = () => {
+                const options = [
+                    { id: 'A', text: "x + y = 3", feedback: "Esto significaría que la suma de sus edades es 3. Incorrecto." },
+                    { id: 'B', text: "x = 3y", feedback: "¡Correcto! La edad del padre (x) es (=) 3 veces la del hijo (3y).", correct: true },
+                    { id: 'C', text: "y = 3x", feedback: "Cuidado, esto diría que el hijo es el triple de viejo que el padre." }
+                ];
+
+                const handleSelect = (opt) => {
+                    setSelections({...selections, eq1: opt.text});
+                    setFeedback({ msg: opt.feedback, type: opt.correct ? 'success' : 'error' });
+                    if(opt.correct) setTimeout(nextStep, 2000);
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in">
+                        <h3 className="text-lg font-semibold flex items-center gap-2">
+                            <span className="bg-slate-200 text-slate-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">2</span>
+                            Analizando el presente
+                        </h3>
+                        <div className="bg-orange-50 p-4 rounded-lg border-l-4 border-orange-400">
+                            <p className="text-lg font-medium text-orange-900">"{problem.part1}"</p>
+                        </div>
+                        <p className="text-slate-600">¿Cuál de estas ecuaciones representa esa frase?</p>
+                        
+                        <div className="grid gap-3">
+                            {options.map(opt => (
+                                <button 
+                                    key={opt.id}
+                                    onClick={() => handleSelect(opt)}
+                                    className="p-4 text-left border rounded-lg hover:border-indigo-400 hover:bg-indigo-50 transition font-mono text-lg bg-white"
+                                >
+                                    {opt.text}
+                                </button>
+                            ))}
+                        </div>
+                        {feedback && (
+                            <div className={`p-3 rounded-lg ${feedback.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                {feedback.msg}
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const StepTimeTravel = () => {
+                 const handleContinue = () => {
+                    setSelections({...selections, futureAge: true});
+                    nextStep();
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in">
+                        <div className="bg-indigo-50 p-4 rounded-lg border border-indigo-100 flex gap-3">
+                            <Clock className="text-indigo-600 shrink-0" size={24} />
+                            <div>
+                                <h3 className="font-semibold text-indigo-900">Paso 3: Viaje en el tiempo</h3>
+                                <p className="text-indigo-700 text-sm">El problema dice: <strong>"{problem.part2}"</strong>. Necesitamos ajustar las variables.</p>
+                            </div>
+                        </div>
+
+                        <div className="overflow-hidden rounded-xl border border-slate-200">
+                            <table className="w-full text-left bg-white">
+                                <thead className="bg-slate-100 text-slate-600">
+                                    <tr>
+                                        <th className="p-4">Persona</th>
+                                        <th className="p-4">Edad Actual</th>
+                                        <th className="p-4 bg-yellow-50">Edad en 14 años</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-slate-100">
+                                    <tr>
+                                        <td className="p-4 font-medium">Padre</td>
+                                        <td className="p-4 font-mono text-slate-500">x</td>
+                                        <td className="p-4 font-mono font-bold text-indigo-600 bg-yellow-50">x + 14</td>
+                                    </tr>
+                                    <tr>
+                                        <td className="p-4 font-medium">Hijo</td>
+                                        <td className="p-4 font-mono text-slate-500">y</td>
+                                        <td className="p-4 font-mono font-bold text-indigo-600 bg-yellow-50">y + 14</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <div className="text-right">
+                             <button onClick={handleContinue} className="bg-indigo-600 text-white px-6 py-2 rounded-lg hover:bg-indigo-700 transition flex items-center gap-2 ml-auto">
+                                Entendido <ArrowRight size={18}/>
+                            </button>
+                        </div>
+                    </div>
+                );
+            };
+
+            const StepEquation2 = () => {
+                const options = [
+                    { id: 'A', text: "x + 14 = 2(y + 14)", feedback: "¡Exacto! La edad futura del padre (x+14) será (=) el doble (2*) de la edad futura del hijo (y+14).", correct: true },
+                    { id: 'B', text: "x = 2y + 14", feedback: "Incorrecto. Estás mezclando el presente (x) con el futuro de manera errónea." },
+                    { id: 'C', text: "x + 14 = 2y", feedback: "No. Debes multiplicar por 2 la edad DEL FUTURO del hijo, no la actual." }
+                ];
+
+                const handleSelect = (opt) => {
+                    setSelections({...selections, eq2: opt.text});
+                    setFeedback({ msg: opt.feedback, type: opt.correct ? 'success' : 'error' });
+                    if(opt.correct) setTimeout(nextStep, 2500);
+                };
+
+                return (
+                    <div className="space-y-6 animate-fade-in">
+                        <h3 className="text-lg font-semibold flex items-center gap-2">
+                            <span className="bg-slate-200 text-slate-700 w-8 h-8 rounded-full flex items-center justify-center text-sm">4</span>
+                            La ecuación del futuro
+                        </h3>
+                        <div className="bg-orange-50 p-4 rounded-lg border-l-4 border-orange-400">
+                            <p className="text-lg font-medium text-orange-900">"...y dentro de 14 años [la edad del padre] será el doble [que la del hijo]"</p>
+                        </div>
+                        <p className="text-slate-600 text-sm">Recuerda usar las edades de la columna amarilla del paso anterior.</p>
+                        
+                        <div className="grid gap-3">
+                            {options.map(opt => (
+                                <button 
+                                    key={opt.id}
+                                    onClick={() => handleSelect(opt)}
+                                    className="p-4 text-left border rounded-lg hover:border-indigo-400 hover:bg-indigo-50 transition font-mono text-lg bg-white"
+                                >
+                                    {opt.text}
+                                </button>
+                            ))}
+                        </div>
+                        {feedback && (
+                            <div className={`p-3 rounded-lg ${feedback.type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}`}>
+                                {feedback.msg}
+                            </div>
+                        )}
+                    </div>
+                );
+            };
+
+            const Summary = () => (
+                <div className="space-y-6 text-center animate-fade-in">
+                    <div className="w-16 h-16 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <CheckCircle2 size={32} />
+                    </div>
+                    <h2 className="text-2xl font-bold text-slate-800">¡Sistema Planteado!</h2>
+                    <p className="text-slate-600">Has traducido exitosamente el problema a lenguaje matemático.</p>
+
+                    <div className="bg-slate-900 text-slate-50 p-8 rounded-xl shadow-lg my-6 mx-auto max-w-md text-left font-mono">
+                        <p className="text-slate-400 text-sm mb-4">// Sistema de Ecuaciones</p>
+                        <div className="text-xl space-y-4">
+                            <div className="flex gap-4">
+                                <span className="text-pink-400">1.</span>
+                                <span>{selections.eq1}</span>
+                            </div>
+                            <div className="flex gap-4">
+                                <span className="text-pink-400">2.</span>
+                                <span>{selections.eq2}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className="bg-yellow-50 p-4 rounded-lg border border-yellow-200 text-left text-sm text-yellow-800">
+                        <strong>¿Qué sigue?</strong> Ahora debes resolver este sistema. 
+                        Como la ecuación 1 ya tiene despejada la <em>x</em> (x = 3y), el <strong>método de sustitución</strong> es ideal. 
+                        Sustituye "3y" donde veas una "x" en la segunda ecuación.
+                    </div>
+
+                    <button onClick={reset} className="text-indigo-600 font-medium hover:underline mt-4">
+                        Volver a empezar
+                    </button>
+                </div>
+            );
+
+            return (
+                <div className="min-h-screen bg-slate-50 p-4 md:p-8 flex items-center justify-center">
+                    <div className="w-full max-w-2xl bg-white rounded-2xl shadow-xl overflow-hidden">
+                        <div className="bg-indigo-600 p-6 text-white flex justify-between items-center">
+                            <h1 className="text-xl font-bold flex items-center gap-2">
+                                <Calculator size={24} /> 
+                                Ayudante de Álgebra
+                            </h1>
+                            <div className="text-indigo-200 text-sm">Ejercicio 14</div>
+                        </div>
+
+                        <div className="p-6 md:p-8">
+                            {step === 0 && <Intro />}
+                            {step === 1 && <StepVariables />}
+                            {step === 2 && <StepEquation1 />}
+                            {step === 3 && <StepTimeTravel />}
+                            {step === 4 && <StepEquation2 />}
+                            {step === 5 && <Summary />}
+                        </div>
+
+                        {/* Progress Bar */}
+                        {step > 0 && step < 5 && (
+                            <div className="h-1.5 bg-slate-100 w-full">
+                                <div 
+                                    className="h-full bg-indigo-500 transition-all duration-500"
+                                    style={{ width: `${(step / 4) * 100}%` }}
+                                ></div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
